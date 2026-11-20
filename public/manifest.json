@@ -1,0 +1,20 @@
+{
+  "name": "Juntos — Finanzas Familiares",
+  "short_name": "Juntos",
+  "description": "Finanzas del hogar en tiempo real para Hardy, Helen y Jaiden (Bs)",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fafaf9",
+  "theme_color": "#0f172a",
+  "lang": "es-BO",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
