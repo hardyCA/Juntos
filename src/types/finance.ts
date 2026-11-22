@@ -33,6 +33,16 @@ export interface HouseholdInfo {
 export interface SafeSummary {
   totalIn: number;
   totalOut: number;
+  monthIn?: number;
+  monthOut?: number;
+  prevMonthIn?: number;
+  prevMonthOut?: number;
+}
+
+export interface CravingItem {
+  text: string;
+  icon: string;
+  createdAt: number;
 }
 
 export interface MemberItem {
@@ -45,6 +55,7 @@ export interface MemberItem {
   isPrivate: boolean;
   isHidden: boolean;
   isMe: boolean;
+  craving?: CravingItem;
 }
 
 export interface MovementItem {
@@ -99,6 +110,7 @@ export interface ObligationItem {
   kind: ObligationKind;
   title: string;
   amount: number;
+  dueDate?: string;
   note?: string;
   settled: boolean;
   createdByName: string;

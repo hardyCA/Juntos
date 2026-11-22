@@ -14,6 +14,7 @@ interface HeroDiagonalCardProps {
   reserveBalance: number;
   safeSummary: SafeSummary;
   onTapSafeBalance: () => void;
+  onTapSummary: () => void;
   onTapReserve: () => void;
 }
 
@@ -39,6 +40,7 @@ export function HeroDiagonalCard({
   reserveBalance,
   safeSummary,
   onTapSafeBalance,
+  onTapSummary,
   onTapReserve,
 }: HeroDiagonalCardProps) {
   const dateLabel = getFormattedDate();
@@ -71,14 +73,14 @@ export function HeroDiagonalCard({
         </defs>
       </svg>
 
-      {/* Contenedor Hero con borde luminoso SVG exacto */}
-      <div className="relative z-20 h-[214px] w-full">
+      {/* Contenedor Hero con borde luminoso SVG exacto (altura adaptable) */}
+      <div className="relative z-20 h-[clamp(182px,26dvh,214px)] w-full">
         <div
           style={{
             clipPath: "url(#heroDiagonalClip)",
             background: HERO_GRADIENTS[ambientMode],
           }}
-          className="relative h-full w-full overflow-hidden px-5 pt-4 pb-12 shadow-[0_18px_40px_rgba(255,41,133,0.28)] transition-all duration-500"
+          className="relative h-full w-full overflow-hidden px-4 pt-3.5 pb-10 shadow-[0_18px_40px_rgba(255,41,133,0.28)] transition-all duration-500 sm:px-5 sm:pt-4"
         >
           {/* Franja diagonal translúcida de cristal en la mitad izquierda */}
           <div
@@ -91,31 +93,37 @@ export function HeroDiagonalCard({
             type="button"
             onClick={onTapSafeBalance}
             aria-label="Operar Caja Fuerte"
-            className="absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/20 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-90"
+            className="absolute right-3.5 top-3.5 z-30 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/20 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-90 sm:right-4 sm:top-4 sm:h-9 sm:w-9"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </button>
 
-          {/* Contenido izquierdo: Caja Fuerte */}
-          <button
-            type="button"
-            onClick={onTapSafeBalance}
-            className="relative z-10 max-w-[60%] text-left focus:outline-none active:scale-[0.98]"
-          >
-            <h2 className="text-[26px] font-extrabold leading-tight tracking-tight text-white">
-              Caja Fuerte
-            </h2>
-            <p className="mt-0.5 text-xs font-medium text-white/85">
-              {dateLabel}
-            </p>
-            <div className="mt-2 text-[44px] font-black leading-none tracking-tight text-white drop-shadow-sm">
-              <AnimatedNumber value={safeBalance} />
-            </div>
-            <p className="mt-2.5 text-[11px] font-semibold text-white/95">
+          {/* Contenido izquierdo: Caja Fuerte (siempre en 1 línea sin cortarse) */}
+          <div className="relative z-10 max-w-[70%] text-left">
+            <button
+              type="button"
+              onClick={onTapSafeBalance}
+              className="text-left focus:outline-none active:scale-[0.98]"
+            >
+              <h2 className="text-[clamp(1.25rem,5.5vw,1.625rem)] font-extrabold leading-tight tracking-tight text-white">
+                Caja Fuerte
+              </h2>
+              <p className="mt-0.5 text-[11px] font-medium text-white/85 sm:text-xs">
+                {dateLabel}
+              </p>
+              <div className="mt-1.5 whitespace-nowrap text-[clamp(1.75rem,8.5vw,2.6rem)] font-black leading-none tracking-tight text-white drop-shadow-sm">
+                <AnimatedNumber value={safeBalance} />
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={onTapSummary}
+              className="mt-2 block truncate rounded-full bg-black/15 px-2 py-0.5 text-[10px] font-semibold text-white/95 transition hover:bg-black/25 active:scale-95 sm:text-[11px]"
+            >
               Entró: {formatBs(safeSummary.totalIn)} &nbsp;—&nbsp; Salió:{" "}
               {formatBs(safeSummary.totalOut)}
-            </p>
-          </button>
+            </button>
+          </div>
         </div>
 
         {/* Borde fino luminoso trazando todo el contorno diagonal */}

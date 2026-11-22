@@ -146,7 +146,7 @@ export function GoalsBoard({
   };
 
   return (
-    <div className="flex h-full flex-col px-4 pt-3 pb-20">
+    <div className="flex h-full flex-col px-4 pt-2 pb-20">
       {/* Cabecera compacta: Marcador de logros + botón sugerir */}
       <div className="mb-1 flex items-center justify-between gap-2">
         {hasScores ? (
@@ -212,7 +212,7 @@ export function GoalsBoard({
           <div
             ref={carouselRef}
             onScroll={handleCarouselScroll}
-            className="no-scrollbar -mx-4 flex snap-x snap-mandatory items-end gap-4 overflow-x-auto overflow-y-visible px-[calc(50%-88px)] pt-24 pb-3"
+            className="no-scrollbar -mx-4 flex snap-x snap-mandatory items-end gap-4 overflow-x-auto overflow-y-visible px-[calc(50%-clamp(72px,21vw,88px))] pt-[clamp(3.4rem,9dvh,5.5rem)] pb-2"
           >
             {goals.map((goal, idx) => {
               const gradient = CARD_PALETTES[idx % CARD_PALETTES.length];
@@ -226,12 +226,12 @@ export function GoalsBoard({
                   type="button"
                   onClick={() => setSelectedGoal({ goal, gradient })}
                   style={{ background: gradient }}
-                  className={`relative flex h-[148px] w-[176px] shrink-0 snap-center flex-col justify-end overflow-visible rounded-[26px] border border-white/25 p-3.5 text-left shadow-[0_18px_34px_rgba(0,0,0,0.55)] transition duration-200 active:scale-95 ${
+                  className={`relative flex h-[clamp(112px,17dvh,148px)] w-[clamp(144px,42vw,176px)] shrink-0 snap-center flex-col justify-end overflow-visible rounded-[24px] border border-white/25 p-3 text-left shadow-[0_16px_30px_rgba(0,0,0,0.5)] transition duration-200 active:scale-95 ${
                     isCentered ? "scale-100 opacity-100" : "scale-90 opacity-65"
                   }`}
                 >
-                  {/* Imagen Pop-Out grande: la caja llega a la mitad de la imagen */}
-                  <div className="pointer-events-none absolute -top-20 left-1/2 z-10 flex h-[156px] w-[156px] -translate-x-1/2 items-end justify-center">
+                  {/* Imagen Pop-Out grande adaptable a la altura del celular */}
+                  <div className="pointer-events-none absolute -top-[clamp(3.2rem,8.5dvh,4.8rem)] left-1/2 z-10 flex h-[clamp(108px,16dvh,152px)] w-[clamp(108px,16dvh,152px)] -translate-x-1/2 items-end justify-center">
                     {goal.imageDataUrl ? (
                       <img
                         src={goal.imageDataUrl}

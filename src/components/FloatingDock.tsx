@@ -32,7 +32,7 @@ export function FloatingDock({
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-3.5 z-30 flex justify-center px-6">
+    <nav className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-6">
       <div className="flex w-full max-w-[300px] items-center justify-between rounded-full border border-white/20 bg-white/[0.08] px-2.5 py-2 shadow-[0_14px_34px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-xl">
         {items.map((item) => {
           const Icon = item.icon;

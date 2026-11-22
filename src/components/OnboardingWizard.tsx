@@ -137,7 +137,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   return (
     <div className="bg-night-purple flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-y-auto px-4 py-6 text-white">
       <div className="w-full max-w-sm space-y-4">
-        {/* Tarjeta Hero Diagonal Fucsia-Naranja de bienvenida */}
+        {/* Tarjeta Hero Diagonal */}
         <div className="relative">
           <svg width="0" height="0" className="absolute">
             <defs>
@@ -160,7 +160,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                 Juntos
               </h1>
               <p className="mt-1 text-xs leading-relaxed text-white/85">
-                Caja fuerte compartida, bolsillos privados y clima en vivo.
+                Caja fuerte compartida, objetivos y finanzas familiares.
               </p>
             </div>
           </div>
@@ -407,7 +407,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         >
                           <CharacterPopOut
                             avatarId={m.avatarId}
-                            uid={`join-${m._id}`}
+                            showEcosystem={false}
                             className="h-14 w-14"
                           />
                           <span className="mt-1 text-xs font-bold text-white">

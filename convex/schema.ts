@@ -83,6 +83,7 @@ export default defineSchema({
     kind: v.union(v.literal("debt"), v.literal("receivable")),
     title: v.string(),
     amount: v.number(),
+    dueDate: v.optional(v.string()),
     note: v.optional(v.string()),
     settled: v.boolean(),
     createdByName: v.string(),

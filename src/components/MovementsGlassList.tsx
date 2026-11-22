@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowLeftRight, ShoppingBag } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ShoppingBag, Undo2 } from "lucide-react";
 import { MovementItem } from "../types/finance";
 import { formatBs, formatRelativeTime } from "../utils/format";
 
@@ -25,8 +25,10 @@ function describeMovement(m: MovementItem): string {
 
 export function MovementsGlassList({
   movements,
+  onUndo,
 }: {
   movements: MovementItem[];
+  onUndo?: (movementId: string) => Promise<void>;
 }) {
   if (movements.length === 0) {
     return (
@@ -37,7 +39,7 @@ export function MovementsGlassList({
   }
 
   return (
-    <div className="no-scrollbar max-h-[210px] space-y-2 overflow-y-auto px-4 pt-2 pb-4">
+    <div className="no-scrollbar h-full space-y-2 overflow-y-auto px-4 pt-3 pb-24">
       {movements.map((m) => {
         const isIncome =
           m.type === "deposit_safe" ||
@@ -54,7 +56,7 @@ export function MovementsGlassList({
         return (
           <div
             key={m._id}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 backdrop-blur-md"
+            className="flex items-center justify-between gap-2.5 rounded-2xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 backdrop-blur-md"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <div
@@ -79,17 +81,30 @@ export function MovementsGlassList({
               </div>
             </div>
 
-            <span
-              className={`shrink-0 text-xs font-bold ${
-                isIncome
-                  ? "text-emerald-300"
-                  : isExpense
-                    ? "text-pink-300"
-                    : "text-white"
-              }`}
-            >
-              {formatBs(m.amount)}
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <span
+                className={`text-xs font-bold ${
+                  isIncome
+                    ? "text-emerald-300"
+                    : isExpense
+                      ? "text-pink-300"
+                      : "text-white"
+                }`}
+              >
+                {formatBs(m.amount)}
+              </span>
+
+              {onUndo && (
+                <button
+                  type="button"
+                  onClick={() => void onUndo(m._id)}
+                  title="Anular y revertir saldo"
+                  className="rounded-lg bg-white/10 p-1.5 text-white/55 transition hover:bg-rose-500/25 hover:text-rose-200 active:scale-90"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         );
       })}

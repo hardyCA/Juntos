@@ -1,5 +1,6 @@
 import {
   CityLocation,
+  CravingItem,
   GoalItem,
   HouseholdAction,
   HouseholdInfo,
@@ -30,6 +31,7 @@ interface StoredMember {
   avatarId: string;
   balance: number;
   isPrivate: boolean;
+  craving?: CravingItem;
   createdAt: number;
 }
 
@@ -152,6 +154,7 @@ export function getLocalHouseholdState(
         isPrivate: m.isPrivate,
         isHidden,
         isMe,
+        craving: m.craving,
       };
     });
 
@@ -159,13 +162,28 @@ export function getLocalHouseholdState(
     (m) => m.householdId === householdId
   );
 
+  const now = new Date();
+  const curStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+
   let totalIn = 0;
   let totalOut = 0;
+  let monthIn = 0;
+  let monthOut = 0;
+  let prevMonthIn = 0;
+  let prevMonthOut = 0;
+
   for (const mv of allMovements) {
-    if (mv.type === "deposit_safe" || mv.type === "return_safe") {
+    const isIn = mv.type === "deposit_safe" || mv.type === "return_safe";
+    const isOut = mv.type === "withdraw_safe" || mv.type === "to_reserve";
+    if (isIn) {
       totalIn += mv.amount;
-    } else if (mv.type === "withdraw_safe" || mv.type === "to_reserve") {
+      if (mv.createdAt >= curStart) monthIn += mv.amount;
+      else if (mv.createdAt >= prevStart) prevMonthIn += mv.amount;
+    } else if (isOut) {
       totalOut += mv.amount;
+      if (mv.createdAt >= curStart) monthOut += mv.amount;
+      else if (mv.createdAt >= prevStart) prevMonthOut += mv.amount;
     }
   }
 
@@ -175,7 +193,7 @@ export function getLocalHouseholdState(
       cities: household.cities?.length ? household.cities : DEFAULT_CITIES,
     },
     members,
-    safeSummary: { totalIn, totalOut },
+    safeSummary: { totalIn, totalOut, monthIn, monthOut, prevMonthIn, prevMonthOut },
   };
 }
 
@@ -428,6 +446,7 @@ export function createLocalObligation(params: {
   kind: ObligationKind;
   title: string;
   amount: number;
+  dueDate?: string;
   note?: string;
   createdByName: string;
 }) {
@@ -442,6 +461,7 @@ export function createLocalObligation(params: {
     kind: params.kind,
     title: cleanTitle,
     amount: Math.round(params.amount * 100) / 100,
+    dueDate: params.dueDate?.trim() || undefined,
     note: params.note?.trim() || undefined,
     settled: false,
     createdByName: params.createdByName,
@@ -483,6 +503,98 @@ export function removeLocalObligation(obligationId: string) {
   writeList(
     OBLIGATIONS_KEY,
     readList<ObligationItem>(OBLIGATIONS_KEY).filter((o) => o._id !== obligationId)
+  );
+  notify();
+}
+
+export function setLocalCraving(params: {
+  memberId: string;
+  text: string;
+  icon: string;
+}) {
+  const clean = params.text.trim();
+  const members = readList<StoredMember>(MEMBERS_KEY).map((m) =>
+    m._id === params.memberId
+      ? {
+          ...m,
+          craving: clean
+            ? { text: clean.slice(0, 28), icon: params.icon, createdAt: Date.now() }
+            : undefined,
+        }
+      : m
+  );
+  writeList(MEMBERS_KEY, members);
+  notify();
+}
+
+export function fulfillLocalCraving(memberId: string) {
+  const members = readList<StoredMember>(MEMBERS_KEY).map((m) =>
+    m._id === memberId ? { ...m, craving: undefined } : m
+  );
+  writeList(MEMBERS_KEY, members);
+  notify();
+}
+
+export function undoLocalMovement(movementId: string, viewerMemberId: string) {
+  const movements = readList<MovementItem>(MOVEMENTS_KEY);
+  const mv = movements.find((m) => m._id === movementId);
+  if (!mv) return;
+  if (mv.type === "spend_member" && mv.actorId !== viewerMemberId) {
+    throw new Error("Solo el dueño puede anular su gasto personal");
+  }
+
+  const households = readList<HouseholdInfo>(HOUSEHOLDS_KEY);
+  const members = readList<StoredMember>(MEMBERS_KEY);
+  const hhIdx = households.findIndex((h) => h._id === mv.householdId);
+  const actorIdx = members.findIndex((m) => m._id === mv.actorId);
+  if (hhIdx < 0 || actorIdx < 0) return;
+
+  const hh = { ...households[hhIdx] };
+  const actor = { ...members[actorIdx] };
+  const amt = mv.amount;
+
+  if (mv.type === "deposit_safe") {
+    hh.safeBalance = Math.max(0, hh.safeBalance - amt);
+  } else if (mv.type === "withdraw_safe") {
+    hh.safeBalance += amt;
+    actor.balance = Math.max(0, actor.balance - amt);
+  } else if (mv.type === "return_safe") {
+    hh.safeBalance = Math.max(0, hh.safeBalance - amt);
+    actor.balance += amt;
+  } else if (mv.type === "spend_member") {
+    actor.balance += amt;
+  } else if (mv.type === "deposit_child" && mv.targetMemberId) {
+    const cIdx = members.findIndex((m) => m._id === mv.targetMemberId);
+    if (cIdx >= 0) {
+      members[cIdx] = {
+        ...members[cIdx],
+        balance: Math.max(0, members[cIdx].balance - amt),
+      };
+    }
+  } else if (mv.type === "spend_child" && mv.targetMemberId) {
+    const cIdx = members.findIndex((m) => m._id === mv.targetMemberId);
+    if (cIdx >= 0) {
+      members[cIdx] = {
+        ...members[cIdx],
+        balance: members[cIdx].balance + amt,
+      };
+    }
+  } else if (mv.type === "to_reserve") {
+    hh.safeBalance += amt;
+    hh.reserveBalance = Math.max(0, hh.reserveBalance - amt);
+  } else if (mv.type === "from_reserve") {
+    hh.safeBalance = Math.max(0, hh.safeBalance - amt);
+    hh.reserveBalance += amt;
+  }
+
+  households[hhIdx] = hh;
+  members[actorIdx] = actor;
+
+  writeList(HOUSEHOLDS_KEY, households);
+  writeList(MEMBERS_KEY, members);
+  writeList(
+    MOVEMENTS_KEY,
+    movements.filter((m) => m._id !== movementId)
   );
   notify();
 }

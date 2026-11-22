@@ -18,7 +18,7 @@ export function TopBar({
   onOpenProfileMenu,
 }: TopBarProps) {
   return (
-    <header className="flex w-full items-center justify-between gap-2.5 px-4 pt-3 pb-2">
+    <header className="flex w-full items-center justify-between gap-2.5 px-4 pt-[max(0.65rem,env(safe-area-inset-top))] pb-1.5">
       {/* Izquierda: Ícono 3x3 puntos blancos */}
       <button
         type="button"

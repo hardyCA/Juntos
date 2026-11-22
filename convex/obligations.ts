@@ -23,12 +23,13 @@ export const createObligation = mutation({
     kind: v.union(v.literal("debt"), v.literal("receivable")),
     title: v.string(),
     amount: v.number(),
+    dueDate: v.optional(v.string()),
     note: v.optional(v.string()),
     createdByName: v.string(),
   },
   handler: async (
     ctx,
-    { householdId, kind, title, amount, note, createdByName }
+    { householdId, kind, title, amount, dueDate, note, createdByName }
   ) => {
     const cleanTitle = title.trim();
     if (!cleanTitle) throw new Error("Escribe un concepto");
@@ -41,6 +42,7 @@ export const createObligation = mutation({
       kind,
       title: cleanTitle,
       amount: Math.round(amount * 100) / 100,
+      dueDate: dueDate?.trim() || undefined,
       note: note?.trim() || undefined,
       settled: false,
       createdByName,

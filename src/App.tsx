@@ -4,6 +4,7 @@ import { FamilyTreeModal } from "./components/FamilyTreeModal";
 import { DockSection, FloatingDock } from "./components/FloatingDock";
 import { GoalsBoard } from "./components/GoalsBoard";
 import { HeroDiagonalCard } from "./components/HeroDiagonalCard";
+import { InstallPwaBanner } from "./components/InstallPwaBanner";
 import {
   AddMemberModal,
   CodeModal,
@@ -17,7 +18,9 @@ import {
   BillsModalContext,
   QuickBillsModal,
 } from "./components/QuickBillsModal";
+import { SafeSummaryModal } from "./components/SafeSummaryModal";
 import { TopBar } from "./components/TopBar";
+import { vibrateError, vibrateLight, vibrateSuccess } from "./utils/haptics";
 import {
   AmbientOverride,
   useAmbientWeather,
@@ -60,6 +63,9 @@ function Dashboard({
     createObligation,
     settleObligation,
     removeObligation,
+    undoMovement,
+    setCraving,
+    fulfillCraving,
   } = useHouseholdData(session);
 
   const [ambientOverride, setAmbientOverride] =
@@ -74,6 +80,7 @@ function Dashboard({
   const [billsModal, setBillsModal] = useState<BillsModalContext | null>(null);
   const [gameMemberId, setGameMemberId] = useState<string | null>(null);
   const [showFamilyTree, setShowFamilyTree] = useState(false);
+  const [showSummaryModal, setShowSummaryModal] = useState(false);
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showAddMember, setShowAddMember] = useState(false);
@@ -105,6 +112,7 @@ function Dashboard({
     async (transcript: string) => {
       const parsed = parseVoiceCommand(transcript, members);
       if (!parsed) {
+        vibrateError();
         showToast(`No entendí "${transcript}"`);
         return;
       }
@@ -115,9 +123,11 @@ function Dashboard({
           note: parsed.note,
           targetMemberId: parsed.targetMember?._id,
         });
+        vibrateSuccess();
         triggerMood(parsed.targetMember?._id ?? session.memberId, parsed.mood);
         showToast(parsed.speechReply);
       } catch (err) {
+        vibrateError();
         showToast(err instanceof Error ? err.message : "No se pudo completar");
       }
     },
@@ -143,6 +153,7 @@ function Dashboard({
     targetMemberId?: string
   ) => {
     await executeAction({ action, amount, note, targetMemberId });
+    vibrateSuccess();
     const isSpend = action === "spend_member" || action === "spend_child";
     triggerMood(targetMemberId ?? session.memberId, isSpend ? "spend" : "happy");
     showToast(`Listo · Bs ${amount}`);
@@ -219,6 +230,10 @@ function Dashboard({
           reserveBalance={household.reserveBalance}
           safeSummary={safeSummary}
           onTapSafeBalance={openSafeModal}
+          onTapSummary={() => {
+            vibrateLight();
+            setShowSummaryModal(true);
+          }}
           onTapReserve={openReserveModal}
         />
 
@@ -272,7 +287,21 @@ function Dashboard({
           )}
 
           {activeTab === "movimientos" && (
-            <MovementsGlassList movements={movements} />
+            <MovementsGlassList
+              movements={movements}
+              onUndo={async (id) => {
+                try {
+                  await undoMovement(id);
+                  vibrateLight();
+                  showToast("Movimiento anulado");
+                } catch (err) {
+                  vibrateError();
+                  showToast(
+                    err instanceof Error ? err.message : "No se pudo anular"
+                  );
+                }
+              }}
+            />
           )}
         </div>
       </div>
@@ -300,6 +329,8 @@ function Dashboard({
           members={members}
           moods={moods}
           onSelectMember={handleSelectMember}
+          onSetCraving={setCraving}
+          onFulfillCraving={fulfillCraving}
           onAddMember={() => {
             setShowFamilyTree(false);
             setShowAddMember(true);
@@ -308,6 +339,14 @@ function Dashboard({
             setShowFamilyTree(false);
             setDockSection("home");
           }}
+        />
+      )}
+
+      {showSummaryModal && (
+        <SafeSummaryModal
+          summary={safeSummary}
+          safeBalance={household.safeBalance}
+          onClose={() => setShowSummaryModal(false)}
         />
       )}
 
@@ -400,15 +439,18 @@ function Dashboard({
 export default function App() {
   const { session, saveSession, clearSession } = useHouseholdSession();
 
-  if (!session) {
-    return <OnboardingWizard onComplete={saveSession} />;
-  }
-
   return (
-    <Dashboard
-      session={session}
-      onSwitchSession={saveSession}
-      onLeaveHousehold={clearSession}
-    />
+    <>
+      <InstallPwaBanner />
+      {!session ? (
+        <OnboardingWizard onComplete={saveSession} />
+      ) : (
+        <Dashboard
+          session={session}
+          onSwitchSession={saveSession}
+          onLeaveHousehold={clearSession}
+        />
+      )}
+    </>
   );
 }

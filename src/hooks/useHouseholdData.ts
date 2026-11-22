@@ -22,6 +22,7 @@ import {
   createLocalObligation,
   executeLocalHouseholdAction,
   findLocalHouseholdByCode,
+  fulfillLocalCraving,
   fulfillLocalGoal,
   getLocalGoals,
   getLocalHouseholdMovements,
@@ -29,8 +30,10 @@ import {
   getLocalObligations,
   removeLocalGoal,
   removeLocalObligation,
+  setLocalCraving,
   settleLocalObligation,
   toggleLocalMemberPrivacy,
+  undoLocalMovement,
 } from "../utils/localHouseholdStore";
 
 export const hasConvexUrl = Boolean(import.meta.env.VITE_CONVEX_URL);
@@ -82,6 +85,9 @@ function useConvexHouseholdData(session: HouseholdSession) {
   const removeObligationMutation = useMutation(
     anyApi.obligations.removeObligation
   );
+  const undoMovementMutation = useMutation(anyApi.movements.undoMovement);
+  const setCravingMutation = useMutation(anyApi.households.setCraving);
+  const fulfillCravingMutation = useMutation(anyApi.households.fulfillCraving);
 
   const executeAction = useCallback(
     async (params: {
@@ -161,6 +167,7 @@ function useConvexHouseholdData(session: HouseholdSession) {
       kind: ObligationKind;
       title: string;
       amount: number;
+      dueDate?: string;
       note?: string;
       createdByName: string;
     }) => {
@@ -190,6 +197,30 @@ function useConvexHouseholdData(session: HouseholdSession) {
     [removeObligationMutation]
   );
 
+  const undoMovement = useCallback(
+    async (movementId: string) => {
+      await undoMovementMutation({
+        movementId,
+        viewerMemberId: session.memberId,
+      });
+    },
+    [undoMovementMutation, session.memberId]
+  );
+
+  const setCraving = useCallback(
+    async (memberId: string, text: string, icon: string) => {
+      await setCravingMutation({ memberId, text, icon });
+    },
+    [setCravingMutation]
+  );
+
+  const fulfillCraving = useCallback(
+    async (memberId: string) => {
+      await fulfillCravingMutation({ memberId });
+    },
+    [fulfillCravingMutation]
+  );
+
   return {
     household: state?.household ?? null,
     members: state?.members ?? [],
@@ -210,6 +241,9 @@ function useConvexHouseholdData(session: HouseholdSession) {
     createObligation,
     settleObligation,
     removeObligation,
+    undoMovement,
+    setCraving,
+    fulfillCraving,
   };
 }
 
@@ -312,6 +346,7 @@ function useLocalHouseholdData(session: HouseholdSession) {
       kind: ObligationKind;
       title: string;
       amount: number;
+      dueDate?: string;
       note?: string;
       createdByName: string;
     }) => {
@@ -338,6 +373,24 @@ function useLocalHouseholdData(session: HouseholdSession) {
     removeLocalObligation(obligationId);
   }, []);
 
+  const undoMovement = useCallback(
+    async (movementId: string) => {
+      undoLocalMovement(movementId, session.memberId);
+    },
+    [session.memberId]
+  );
+
+  const setCraving = useCallback(
+    async (memberId: string, text: string, icon: string) => {
+      setLocalCraving({ memberId, text, icon });
+    },
+    []
+  );
+
+  const fulfillCraving = useCallback(async (memberId: string) => {
+    fulfillLocalCraving(memberId);
+  }, []);
+
   return {
     household: state?.household ?? null,
     members: state?.members ?? [],
@@ -358,6 +411,9 @@ function useLocalHouseholdData(session: HouseholdSession) {
     createObligation,
     settleObligation,
     removeObligation,
+    undoMovement,
+    setCraving,
+    fulfillCraving,
   };
 }
 

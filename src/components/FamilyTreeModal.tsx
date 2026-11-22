@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { UserPlus, X } from "lucide-react";
 import { CharacterMood, MemberItem } from "../types/finance";
+import { vibrateSuccess } from "../utils/haptics";
+import { CravingModal } from "./CravingModal";
 import { PocketsCarousel } from "./PocketsCarousel";
 
 interface FamilyTreeModalProps {
   members: MemberItem[];
   moods: Record<string, CharacterMood>;
   onSelectMember: (member: MemberItem) => void;
+  onSetCraving: (memberId: string, text: string, icon: string) => Promise<void>;
+  onFulfillCraving: (memberId: string) => Promise<void>;
   onAddMember: () => void;
   onClose: () => void;
 }
@@ -14,9 +19,13 @@ export function FamilyTreeModal({
   members,
   moods,
   onSelectMember,
+  onSetCraving,
+  onFulfillCraving,
   onAddMember,
   onClose,
 }: FamilyTreeModalProps) {
+  const [cravingMember, setCravingMember] = useState<MemberItem | null>(null);
+
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col justify-between bg-[#120d24]/95 px-2 pt-5 pb-6 text-white backdrop-blur-2xl"
@@ -30,7 +39,7 @@ export function FamilyTreeModal({
           <div>
             <h3 className="text-base font-bold text-white">Nuestro Árbol</h3>
             <p className="text-[11px] text-white/55">
-              Toca tu bolsillo o el del peque
+              Toca tu bolsillo o ✨ para poner antojos
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -60,9 +69,25 @@ export function FamilyTreeModal({
               onClose();
               onSelectMember(m);
             }}
+            onSelectCraving={(m) => setCravingMember(m)}
           />
         </div>
       </div>
+
+      {cravingMember && (
+        <CravingModal
+          member={cravingMember}
+          onSetCraving={async (id, text, icon) => {
+            await onSetCraving(id, text, icon);
+            vibrateSuccess();
+          }}
+          onFulfillCraving={async (id) => {
+            await onFulfillCraving(id);
+            vibrateSuccess();
+          }}
+          onClose={() => setCravingMember(null)}
+        />
+      )}
     </div>
   );
 }

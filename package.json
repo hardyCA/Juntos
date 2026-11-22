@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@convex-dev/auth": "^2.1.0",
     "convex": "^1.21.0",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",

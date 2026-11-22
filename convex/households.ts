@@ -129,11 +129,37 @@ export const getState = query({
 
     let totalIn = 0;
     let totalOut = 0;
+    let monthIn = 0;
+    let monthOut = 0;
+    let prevMonthIn = 0;
+    let prevMonthOut = 0;
+
+    // Approximate calendar months from most recent movement or household
+    const refDate = new Date(
+      movements[0]?.createdAt ?? household.createdAt ?? 0
+    );
+    const curStart = new Date(
+      refDate.getFullYear(),
+      refDate.getMonth(),
+      1
+    ).getTime();
+    const prevStart = new Date(
+      refDate.getFullYear(),
+      refDate.getMonth() - 1,
+      1
+    ).getTime();
+
     for (const mv of movements) {
-      if (mv.type === "deposit_safe" || mv.type === "return_safe") {
+      const isIn = mv.type === "deposit_safe" || mv.type === "return_safe";
+      const isOut = mv.type === "withdraw_safe" || mv.type === "to_reserve";
+      if (isIn) {
         totalIn += mv.amount;
-      } else if (mv.type === "withdraw_safe" || mv.type === "to_reserve") {
+        if (mv.createdAt >= curStart) monthIn += mv.amount;
+        else if (mv.createdAt >= prevStart) prevMonthIn += mv.amount;
+      } else if (isOut) {
         totalOut += mv.amount;
+        if (mv.createdAt >= curStart) monthOut += mv.amount;
+        else if (mv.createdAt >= prevStart) prevMonthOut += mv.amount;
       }
     }
 
@@ -150,6 +176,7 @@ export const getState = query({
         isPrivate: m.isPrivate,
         isHidden,
         isMe,
+        craving: m.craving,
       };
     });
 
@@ -159,7 +186,14 @@ export const getState = query({
         cities: household.cities?.length ? household.cities : DEFAULT_CITIES,
       },
       members: sanitizedMembers,
-      safeSummary: { totalIn, totalOut },
+      safeSummary: {
+        totalIn,
+        totalOut,
+        monthIn,
+        monthOut,
+        prevMonthIn,
+        prevMonthOut,
+      },
     };
   },
 });
@@ -216,6 +250,39 @@ export const toggleMemberPrivacy = mutation({
     const nextPrivate = !member.isPrivate;
     await ctx.db.patch(memberId, { isPrivate: nextPrivate });
     return { isPrivate: nextPrivate };
+  },
+});
+
+export const setCraving = mutation({
+  args: {
+    memberId: v.id("members"),
+    text: v.string(),
+    icon: v.string(),
+  },
+  handler: async (ctx, { memberId, text, icon }) => {
+    const clean = text.trim();
+    if (!clean) {
+      await ctx.db.patch(memberId, { craving: undefined });
+      return { ok: true };
+    }
+    await ctx.db.patch(memberId, {
+      craving: {
+        text: clean.slice(0, 28),
+        icon,
+        createdAt: Date.now(),
+      },
+    });
+    return { ok: true };
+  },
+});
+
+export const fulfillCraving = mutation({
+  args: {
+    memberId: v.id("members"),
+  },
+  handler: async (ctx, { memberId }) => {
+    await ctx.db.patch(memberId, { craving: undefined });
+    return { ok: true };
   },
 });
 

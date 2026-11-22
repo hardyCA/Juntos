@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Plus, Trash2, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock, Plus, Trash2, X } from "lucide-react";
 import { ObligationItem, ObligationKind } from "../types/finance";
-import { formatBs } from "../utils/format";
+import { formatBs, formatCountdown } from "../utils/format";
+import { vibrateSuccess } from "../utils/haptics";
 
 interface ObligationsBoardProps {
   obligations: ObligationItem[];
@@ -10,6 +11,7 @@ interface ObligationsBoardProps {
     kind: ObligationKind;
     title: string;
     amount: number;
+    dueDate?: string;
     note?: string;
     createdByName: string;
   }) => Promise<void>;
@@ -28,6 +30,7 @@ export function ObligationsBoard({
   const [kind, setKind] = useState<ObligationKind>("debt");
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [note, setNote] = useState("");
   const [applyToSafe, setApplyToSafe] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,11 +56,14 @@ export function ObligationsBoard({
       kind,
       title,
       amount: val,
+      dueDate: dueDate || undefined,
       note: note.trim() || undefined,
       createdByName: activeMemberName,
     });
+    vibrateSuccess();
     setTitle("");
     setAmount("");
+    setDueDate("");
     setNote("");
     setShowAdd(false);
   };
@@ -66,6 +72,7 @@ export function ObligationsBoard({
     try {
       setError(null);
       await onSettleObligation(id, applyToSafe);
+      vibrateSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo aplicar");
     }
@@ -112,13 +119,18 @@ export function ObligationsBoard({
         <div className="space-y-2">
           {obligations.map((item) => {
             const isDebt = item.kind === "debt";
+            const countdown = !item.settled
+              ? formatCountdown(item.dueDate)
+              : null;
             return (
               <div
                 key={item._id}
                 className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 backdrop-blur-md ${
                   item.settled
                     ? "border-white/10 bg-white/[0.03] opacity-55"
-                    : "border-white/15 bg-white/[0.07]"
+                    : countdown?.urgent
+                      ? "border-amber-400/35 bg-amber-500/10"
+                      : "border-white/15 bg-white/[0.07]"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -136,9 +148,23 @@ export function ObligationsBoard({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-white">
-                      {item.title}
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-xs font-bold text-white">
+                        {item.title}
+                      </p>
+                      {countdown && (
+                        <span
+                          className={`flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                            countdown.urgent
+                              ? "bg-amber-400/25 text-amber-200"
+                              : "bg-white/10 text-white/70"
+                          }`}
+                        >
+                          <Clock className="h-2.5 w-2.5" />
+                          {countdown.short}
+                        </span>
+                      )}
+                    </div>
                     <p className="truncate text-[10px] text-white/50">
                       {isDebt ? "Pago / Banco" : "Por cobrar"}
                       {item.note ? ` · ${item.note}` : ""}
@@ -240,14 +266,22 @@ export function ObligationsBoard({
                 }
                 className="w-full rounded-2xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder:text-white/35 focus:outline-none"
               />
-              <input
-                type="number"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="Monto en Bs"
-                className="w-full rounded-2xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder:text-white/35 focus:outline-none"
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="Monto en Bs"
+                  className="w-full rounded-2xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder:text-white/35 focus:outline-none"
+                />
+                <input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  className="w-full rounded-2xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-white focus:outline-none"
+                />
+              </div>
               <input
                 type="text"
                 value={note}
