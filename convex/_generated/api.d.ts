@@ -8,8 +8,10 @@
  * @module
  */
 
+import type * as boda from "../boda.js";
 import type * as goals from "../goals.js";
 import type * as households from "../households.js";
+import type * as mirador from "../mirador.js";
 import type * as movements from "../movements.js";
 import type * as obligations from "../obligations.js";
 
@@ -20,8 +22,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  boda: typeof boda;
   goals: typeof goals;
   households: typeof households;
+  mirador: typeof mirador;
   movements: typeof movements;
   obligations: typeof obligations;
 }>;

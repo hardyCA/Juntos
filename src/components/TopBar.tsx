@@ -1,4 +1,4 @@
-import { Menu, Mic, Search } from "lucide-react";
+import { Menu, Mic, Search, Sparkles } from "lucide-react";
 import { MemberItem } from "../types/finance";
 import { MemberAvatar3D } from "./CharacterPopOut";
 
@@ -8,6 +8,7 @@ interface TopBarProps {
   onOpenCodeModal: () => void;
   onToggleVoice: () => void;
   onOpenProfileMenu: () => void;
+  onOpenMirador?: () => void;
 }
 
 export function TopBar({
@@ -16,6 +17,7 @@ export function TopBar({
   onOpenCodeModal,
   onToggleVoice,
   onOpenProfileMenu,
+  onOpenMirador,
 }: TopBarProps) {
   return (
     <header className="flex w-full items-center justify-between gap-2.5 px-4 pt-[max(0.65rem,env(safe-area-inset-top))] pb-1.5">
@@ -56,8 +58,20 @@ export function TopBar({
         </span>
       </button>
 
-      {/* Derecha: Cápsula de Perfil exacta */}
-      <button
+      {/* Derecha: Mirador 2.5D + Cápsula de Perfil */}
+      <div className="flex shrink-0 items-center gap-1.5">
+        {onOpenMirador && (
+          <button
+            type="button"
+            onClick={onOpenMirador}
+            aria-label="Mirador 2.5D"
+            title="Mirador 2.5D"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-indigo-400/35 bg-indigo-500/20 text-amber-200 transition hover:bg-indigo-500/35 active:scale-90"
+          >
+            <Sparkles className="h-4 w-4" />
+          </button>
+        )}
+        <button
         type="button"
         onClick={onOpenProfileMenu}
         aria-label="Menú de perfil"
@@ -73,6 +87,7 @@ export function TopBar({
         )}
         <Menu className="h-4 w-4 text-white/90" />
       </button>
+      </div>
     </header>
   );
 }

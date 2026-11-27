@@ -13,7 +13,10 @@ import {
 import { MovementsGlassList } from "./components/MovementsGlassList";
 import { ObligationsBoard } from "./components/ObligationsBoard";
 import { OnboardingWizard } from "./components/OnboardingWizard";
+import { MiradorRoomModal } from "./components/mirador/MiradorRoomModal";
 import { PocketGameModal } from "./components/PocketGameModal";
+import { BodaExperiencePage } from "./features/boda/pages/BodaExperiencePage";
+import { BodaInviterPage } from "./features/boda/pages/BodaInviterPage";
 import {
   BillsModalContext,
   QuickBillsModal,
@@ -40,10 +43,12 @@ function Dashboard({
   session,
   onSwitchSession,
   onLeaveHousehold,
+  onOpenMirador,
 }: {
   session: HouseholdSession;
   onSwitchSession: (next: HouseholdSession) => void;
   onLeaveHousehold: () => void;
+  onOpenMirador: () => void;
 }) {
   const {
     household,
@@ -214,6 +219,7 @@ function Dashboard({
           onOpenCodeModal={() => setShowCodeModal(true)}
           onToggleVoice={handleToggleVoice}
           onOpenProfileMenu={() => setShowProfileMenu(true)}
+          onOpenMirador={onOpenMirador}
         />
 
         {(toast || speech.error) && (
@@ -354,18 +360,36 @@ function Dashboard({
         <PocketGameModal
           member={gameMember}
           receivedThisMonth={receivedThisMonth}
+          memberMovements={movements.filter(
+            (mv) =>
+              mv.actorId === gameMember._id ||
+              mv.targetMemberId === gameMember._id
+          )}
           onTogglePrivacy={(id) => void togglePrivacy(id)}
           onExecute={handleSubmitBills}
-          onOpenCustom={() => {
+          onOpenSpendCustom={() => {
+            const target = gameMember;
+            setGameMemberId(null);
+            setBillsModal({
+              title: target.isMe
+                ? `Gastar de mi bolsillo`
+                : `Usar de ${target.name}`,
+              primaryAction: target.isMe ? "spend_member" : "spend_child",
+              primaryLabel: "Registrar gasto",
+              targetMember: target,
+              showPrivacyToggle: target.isMe && target.role === "adult",
+            });
+          }}
+          onOpenIncomeCustom={() => {
             const target = gameMember;
             setGameMemberId(null);
             if (target.isMe) {
               setBillsModal({
                 title: `Bolsillo de ${target.name}`,
-                primaryAction: "return_safe",
-                primaryLabel: "Devolver a Caja",
-                secondaryAction: "spend_member",
-                secondaryLabel: "Gastar",
+                primaryAction: "withdraw_safe",
+                primaryLabel: "Sacar de Caja Fuerte",
+                secondaryAction: "return_safe",
+                secondaryLabel: "Devolver a Caja",
                 targetMember: target,
                 showPrivacyToggle: target.role === "adult",
               });
@@ -438,18 +462,48 @@ function Dashboard({
 
 export default function App() {
   const { session, saveSession, clearSession } = useHouseholdSession();
+  const [showMirador, setShowMirador] = useState(false);
+  const [routePath, setRoutePath] = useState(() => window.location.pathname);
+
+  useEffect(() => {
+    const onPopState = () => setRoutePath(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const navigateTo = useCallback((nextPath: string) => {
+    window.history.pushState(null, "", nextPath);
+    const parsed = new URL(nextPath, window.location.origin);
+    setRoutePath(parsed.pathname);
+  }, []);
+
+  if (routePath.startsWith("/boda/invitar")) {
+    return <BodaInviterPage onNavigate={navigateTo} />;
+  }
+
+  if (routePath.startsWith("/boda")) {
+    return <BodaExperiencePage />;
+  }
 
   return (
     <>
       <InstallPwaBanner />
       {!session ? (
-        <OnboardingWizard onComplete={saveSession} />
+        <OnboardingWizard
+          onComplete={saveSession}
+          onOpenMirador={() => setShowMirador(true)}
+          onNavigate={navigateTo}
+        />
       ) : (
         <Dashboard
           session={session}
           onSwitchSession={saveSession}
           onLeaveHousehold={clearSession}
+          onOpenMirador={() => setShowMirador(true)}
         />
+      )}
+      {showMirador && (
+        <MiradorRoomModal onClose={() => setShowMirador(false)} />
       )}
     </>
   );

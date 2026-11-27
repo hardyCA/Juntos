@@ -29,6 +29,34 @@ export const cravingValidator = v.object({
   createdAt: v.number(),
 });
 
+export const miradorAvatarValidator = v.object({
+  name: v.string(),
+  genderStyle: v.union(v.literal("boy"), v.literal("girl")),
+  hairStyle: v.union(
+    v.literal("short"),
+    v.literal("messy"),
+    v.literal("long"),
+    v.literal("bob"),
+    v.literal("ponytail")
+  ),
+  hairColor: v.string(),
+  outfit: v.union(
+    v.literal("hoodie"),
+    v.literal("coat"),
+    v.literal("jacket"),
+    v.literal("shirt"),
+    v.literal("dress"),
+    v.literal("shorts")
+  ),
+  outfitColor: v.string(),
+  accessory: v.union(
+    v.literal("none"),
+    v.literal("headphones"),
+    v.literal("scarf"),
+    v.literal("cat")
+  ),
+});
+
 export default defineSchema({
   households: defineTable({
     inviteCode: v.string(),
@@ -89,4 +117,50 @@ export default defineSchema({
     createdByName: v.string(),
     createdAt: v.number(),
   }).index("by_household", ["householdId"]),
+
+  miradorRooms: defineTable({
+    code: v.string(),
+    title: v.string(),
+    isPublic: v.boolean(),
+    maxPeople: v.number(),
+    lastStarSignalAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_code", ["code"])
+    .index("by_isPublic", ["isPublic"]),
+
+  miradorPresence: defineTable({
+    roomId: v.id("miradorRooms"),
+    visitorId: v.string(),
+    x: v.number(),
+    y: v.number(),
+    isSitting: v.boolean(),
+    facing: v.number(),
+    avatar: miradorAvatarValidator,
+    lastSeenAt: v.number(),
+  })
+    .index("by_room", ["roomId"])
+    .index("by_room_visitor", ["roomId", "visitorId"]),
+
+  miradorSignals: defineTable({
+    roomId: v.id("miradorRooms"),
+    fromVisitorId: v.string(),
+    toVisitorId: v.string(),
+    kind: v.union(v.literal("offer"), v.literal("answer"), v.literal("ice")),
+    payload: v.string(),
+    createdAt: v.number(),
+  }).index("by_room_to", ["roomId", "toVisitorId"]),
+
+  miradorProfiles: defineTable({
+    visitorId: v.string(),
+    avatar: miradorAvatarValidator,
+    updatedAt: v.number(),
+  }).index("by_visitorId", ["visitorId"]),
+
+  weddingWishes: defineTable({
+    guestName: v.string(),
+    attending: v.boolean(),
+    message: v.string(),
+    createdAt: v.number(),
+  }).index("by_createdAt", ["createdAt"]),
 });

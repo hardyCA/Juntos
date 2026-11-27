@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Home, KeyRound, Plus, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, Home, KeyRound, Plus, Share2, Sparkles, Trash2 } from "lucide-react";
 import {
   createHouseholdUnified,
   hasConvexUrl,
@@ -18,6 +18,8 @@ import { Weather3DIllustration } from "./Weather3DIllustration";
 
 interface OnboardingWizardProps {
   onComplete: (session: HouseholdSession) => void;
+  onOpenMirador?: () => void;
+  onNavigate?: (path: string) => void;
 }
 
 interface DraftMember {
@@ -63,7 +65,11 @@ function CharacterCardPicker({
   );
 }
 
-export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
+export function OnboardingWizard({
+  onComplete,
+  onOpenMirador,
+  onNavigate,
+}: OnboardingWizardProps) {
   const [mode, setMode] = useState<"welcome" | "create" | "created" | "join">(
     "welcome"
   );
@@ -429,6 +435,72 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
             </div>
           )}
         </div>
+
+        {mode === "welcome" && onOpenMirador && (
+          <button
+            type="button"
+            onClick={onOpenMirador}
+            className="group relative flex w-full items-center justify-between overflow-hidden rounded-[26px] border border-indigo-400/30 bg-gradient-to-br from-indigo-950/80 via-slate-900/80 to-fuchsia-950/60 p-4 text-left shadow-[0_12px_32px_rgba(79,70,229,0.22)] backdrop-blur-xl transition hover:border-indigo-300/50 active:scale-[0.98]"
+          >
+            <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-indigo-500/20 blur-2xl transition group-hover:bg-fuchsia-500/25" />
+            <div className="relative z-10 pr-3">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-200">
+                  Mirador Social 2.5D
+                </span>
+              </div>
+              <p className="mt-1 text-sm font-extrabold text-white">
+                Entrar al Paisaje Vivo
+              </p>
+              <p className="mt-0.5 text-[11px] text-white/70">
+                Azotea Nocturna • Pantalla horizontal
+              </p>
+            </div>
+            <span className="relative z-10 shrink-0 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white group-hover:bg-white/20">
+              Entrar
+            </span>
+          </button>
+        )}
+
+        {mode === "welcome" && onNavigate && (
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => onNavigate("/boda")}
+              className="group relative flex w-full items-center justify-between overflow-hidden rounded-[26px] border border-amber-300/40 bg-gradient-to-br from-[#1b152a]/90 via-[#120e1e]/95 to-amber-950/60 p-4 text-left shadow-[0_12px_32px_rgba(212,175,55,0.2)] backdrop-blur-xl transition hover:border-amber-200/65 active:scale-[0.98]"
+            >
+              <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-amber-400/20 blur-2xl transition group-hover:bg-amber-300/30" />
+              <div className="relative z-10 pr-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs">💍</span>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-amber-200">
+                    Nuestra Boda • 5 Dic
+                  </span>
+                </div>
+                <p className="mt-1 text-sm font-extrabold text-amber-50">
+                  Helen &amp; Hardy
+                </p>
+                <p className="mt-0.5 text-[11px] text-amber-100/70">
+                  Invitación interactiva 2.5D
+                </p>
+              </div>
+              <span className="relative z-10 shrink-0 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-100 group-hover:bg-amber-400/25">
+                Abrir
+              </span>
+            </button>
+
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => onNavigate("/boda/invitar")}
+                className="text-[11px] font-medium text-amber-200/65 underline decoration-amber-300/30 underline-offset-4 transition hover:text-amber-100"
+              >
+                Crear link con nombre
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
