@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/boda",
+      "destination": "/api/boda"
+    },
+    {
+      "source": "/boda/:slug([^.]+)",
+      "destination": "/api/boda?slug=:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
