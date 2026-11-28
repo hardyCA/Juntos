@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     canonicalUrl = `${origin}/boda?p=${encodeURIComponent(pParam)}`;
   }
 
-  const imageUrl = `${origin}/boda/og-pareja.jpg`;
+  const imageUrl = `${origin}/boda/og-pareja.jpg?v=2`;
 
   const safeTitle = escapeHtml(title);
   const safeDesc = escapeHtml(description);
@@ -107,7 +107,8 @@ export default async function handler(req, res) {
     let html = await htmlResponse.text();
 
     html = html
-      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+      .replace(/<link\s+rel="manifest"[^>]*>\s*/i, "")
+      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>${ogTags}`)
       .replace(
         /<meta\s+name="description"[^>]*>/i,
         `<meta name="description" content="${safeDesc}" />`
@@ -122,13 +123,12 @@ export default async function handler(req, res) {
       )
       .replace(
         /<link\s+rel="icon"[^>]*>/i,
-        `<link rel="icon" type="image/jpeg" href="/boda/og-pareja.jpg" />`
+        `<link rel="icon" type="image/jpeg" href="/boda/og-pareja.jpg?v=2" />`
       )
       .replace(
         /<link\s+rel="apple-touch-icon"[^>]*>/i,
-        `<link rel="apple-touch-icon" href="/boda/og-pareja.jpg" />`
-      )
-      .replace(/<\/head>/i, `${ogTags}\n  </head>`);
+        `<link rel="apple-touch-icon" href="/boda/og-pareja.jpg?v=2" />`
+      );
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");

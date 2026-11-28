@@ -50,18 +50,16 @@ export function BodaExperiencePage() {
       'link[rel="icon"]'
     ) as HTMLLinkElement | null;
     const prevHref = iconLink?.href ?? "/icon-192.png";
-    const heartSvg = encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 56C32 56 6 39 6 21C6 12 13 6 21 6C26 6 30 9 32 13C34 9 38 6 43 6C51 6 58 12 58 21C58 39 32 56 32 56Z" fill="#B63E2E" stroke="#E5C17B" stroke-width="3"/></svg>`
-    );
+    const prevType = iconLink?.type ?? "image/png";
     if (iconLink) {
-      iconLink.type = "image/svg+xml";
-      iconLink.href = `data:image/svg+xml,${heartSvg}`;
+      iconLink.type = "image/jpeg";
+      iconLink.href = "/boda/og-pareja.jpg?v=2";
     }
 
     return () => {
       document.title = prevTitle;
       if (iconLink) {
-        iconLink.type = "image/png";
+        iconLink.type = prevType;
         iconLink.href = prevHref;
       }
       if (fadeIntervalRef.current) window.clearInterval(fadeIntervalRef.current);

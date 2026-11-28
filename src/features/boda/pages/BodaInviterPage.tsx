@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -43,6 +43,27 @@ export function BodaInviterPage({
   const [rawName, setRawName] = useState("");
   const [includeNote, setIncludeNote] = useState(true);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = "💍 Helen & Hardy — Crear Invitación";
+    const iconLink = document.querySelector(
+      'link[rel="icon"]'
+    ) as HTMLLinkElement | null;
+    const prevHref = iconLink?.href ?? "/icon-192.png";
+    const prevType = iconLink?.type ?? "image/png";
+    if (iconLink) {
+      iconLink.type = "image/jpeg";
+      iconLink.href = "/boda/og-pareja.jpg?v=2";
+    }
+    return () => {
+      document.title = prevTitle;
+      if (iconLink) {
+        iconLink.type = prevType;
+        iconLink.href = prevHref;
+      }
+    };
+  }, []);
 
   const tryUnlock = (value: string) => {
     const clean = value.replace(/\D/g, "").slice(0, 4);

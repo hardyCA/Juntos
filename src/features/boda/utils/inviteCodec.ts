@@ -74,6 +74,6 @@ export function decodeInviteFromUrl(
 export function buildInviteUrl(payload: BodaInvitePayload): string {
   const token = encodeInvitePayload(payload);
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://juntos.app";
-  return `${origin}/boda?p=${token}`;
+    typeof window !== "undefined" ? window.location.origin : "https://juntos-bay-one.vercel.app";
+  return `${origin}/boda?p=${token}&v=2`;
 }
